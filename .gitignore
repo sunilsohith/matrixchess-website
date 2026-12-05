@@ -1,0 +1,2 @@
+# Supabase keys live only on the server, never in this public repo
+app/config.js
