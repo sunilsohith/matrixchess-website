@@ -274,3 +274,5 @@ textarea{min-height:100px;resize:vertical}
 .head-mascot{float:right;width:clamp(92px,22vw,200px);margin:0 0 8px 16px;shape-outside:circle(48%)}
 
 /* motion: GSAP sets these; without JS everything just shows */
+.credit{flex-basis:100%;font-size:.8rem}
+.credit a{text-decoration:underline}

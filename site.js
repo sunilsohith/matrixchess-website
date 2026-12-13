@@ -52,10 +52,11 @@
 (function () {
   var g = window.gsap;
   if (!g) return;
-  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var ST = window.ScrollTrigger;
   if (ST) g.registerPlugin(ST);
   var OUT = "power3.out", SOFT = "sine.inOut";
+  var ENTER = 0.38, REVEAL = 0.42, STAGGER = 0.06, BOB = 1.7;
+  var moving = false; // false while the visitor asks for reduced motion
 
   // Arm shoulders in the SVG's own coordinates (viewBox 216 x 238)
   var SHOULDER = { front: "70 172", back: "146 172" };
@@ -67,7 +68,7 @@
     var extra = svg.querySelector(".swish, .confetti, .dots");
     var busy = null;
     function play() {
-      if (busy && busy.isActive()) return;
+      if (!moving || (busy && busy.isActive())) return;
       var t = g.timeline();
       if (pose === "wave") {
         t.to(back, { rotation: -24, svgOrigin: SHOULDER.back, duration: 0.14, ease: "power2.out" })
@@ -96,7 +97,7 @@
   function idle(svg, i) {
     var body = svg.querySelector(".k"), eye = svg.querySelector(".eye");
     // a small breathing bob
-    g.to(body, { y: -4, duration: 1.7, ease: SOFT, yoyo: true, repeat: -1, delay: 0.4 + i * 0.3 });
+    g.to(body, { y: -4, duration: BOB, ease: SOFT, yoyo: true, repeat: -1, delay: 0.4 + i * 0.3 });
     // a blink every few seconds
     if (eye && eye.tagName.toLowerCase() === "g") {
       g.timeline({ repeat: -1, repeatDelay: 3.6 + i * 0.7, delay: 1.2 + i })
@@ -105,40 +106,45 @@
     }
   }
 
-  document.querySelectorAll(".mascot").forEach(function (m, i) {
-    var svg = m.querySelector(".knight");
-    if (!svg) return;
-    var body = svg.querySelector(".k"), play = gestures(m);
-    var inHero = m.closest(".hero, .page-head");
+  var mm = g.matchMedia();
+  mm.add("(prefers-reduced-motion: no-preference)", function () {
+    moving = true;
+    document.querySelectorAll(".mascot").forEach(function (m, i) {
+      var svg = m.querySelector(".knight");
+      if (!svg) return;
+      var body = svg.querySelector(".k"), play = gestures(m);
+      var inHero = m.closest(".hero, .page-head");
 
-    // entrance: rise and fade in (hero and page headings on load, others when scrolled to)
-    var enter = { opacity: 0, y: 22, scale: 0.96, transformOrigin: "50% 100%", duration: 0.38, ease: OUT,
-                  onComplete: function () { idle(svg, i); if (play) play(); } };
-    if (inHero || !ST) g.from(body, Object.assign(enter, { delay: 0.12 }));
-    else g.from(body, Object.assign(enter, { scrollTrigger: { trigger: m, start: "top 85%", once: true } }));
+      // entrance: rise and fade in (hero and page headings on load, others when scrolled to)
+      var enter = { opacity: 0, y: 22, scale: 0.96, transformOrigin: "50% 100%", duration: ENTER, ease: OUT,
+                    onComplete: function () { idle(svg, i); if (play) play(); } };
+      if (inHero || !ST) g.from(body, Object.assign(enter, { delay: 0.12 }));
+      else g.from(body, Object.assign(enter, { scrollTrigger: { trigger: m, start: "top 85%", once: true } }));
 
-    // the buttons that belong to this knight make it move on hover, focus or tap
-    var scope = m.closest("section") || document;
-    scope.querySelectorAll('[data-mascot="' + m.getAttribute("data-pose") + '"]').forEach(function (b) {
-      var fine = window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches;
-      if (fine) b.addEventListener("mouseenter", function () { play && play(); });
-      b.addEventListener("focus", function () { play && play(); });
-      b.addEventListener("pointerdown", function () { play && play(); });
+      // the buttons that belong to this knight make it move on hover, focus or tap
+      var scope = m.closest("section") || document;
+      scope.querySelectorAll('[data-mascot="' + m.getAttribute("data-pose") + '"]').forEach(function (b) {
+        var fine = window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches;
+        if (fine) b.addEventListener("mouseenter", function () { play && play(); });
+        b.addEventListener("focus", function () { play && play(); });
+        b.addEventListener("pointerdown", function () { play && play(); });
+      });
+      // tapping the knight itself also makes it move
+      m.addEventListener("pointerdown", function () { play && play(); });
     });
-    // tapping the knight itself also makes it move
-    m.addEventListener("pointerdown", function () { play && play(); });
+
+    // gentle scroll-in for sections below the first screen
+    if (ST) {
+      var items = document.querySelectorAll("main section:not(.hero):not(.page-head) h2, main section:not(.hero):not(.page-head) .lede, .level, .batch, .plan-toggle, .plan-card, .point, .cover, .coach, .level-detail, .faq details, .specs div, .chips");
+      var list = Array.prototype.filter.call(items, function (el) { return !el.closest(".mascot"); });
+      g.set(list, { opacity: 0, y: 14 });
+      ST.batch(list, {
+        start: "top 90%", once: true,
+        onEnter: function (batch) { g.to(batch, { opacity: 1, y: 0, duration: REVEAL, ease: OUT, stagger: STAGGER, overwrite: true }); }
+      });
+      // anything already above the fold shows at once
+      ST.refresh();
+    }
+    return function () { moving = false; };
   });
-
-  // gentle scroll-in for sections below the first screen
-  if (ST) {
-    var items = document.querySelectorAll("main section:not(.hero):not(.page-head) h2, main section:not(.hero):not(.page-head) .lede, .level, .batch, .plan-toggle, .plan-card, .point, .cover, .coach, .level-detail, .faq details, .specs div, .chips");
-    var list = Array.prototype.filter.call(items, function (el) { return !el.closest(".mascot"); });
-    g.set(list, { opacity: 0, y: 14 });
-    ST.batch(list, {
-      start: "top 90%", once: true,
-      onEnter: function (batch) { g.to(batch, { opacity: 1, y: 0, duration: 0.42, ease: OUT, stagger: 0.06, overwrite: true }); }
-    });
-    // anything already above the fold shows at once
-    ST.refresh();
-  }
 })();
