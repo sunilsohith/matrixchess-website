@@ -70,9 +70,9 @@
       if (busy && busy.isActive()) return;
       var t = g.timeline();
       if (pose === "wave") {
-        t.to(back, { rotation: -16, svgOrigin: SHOULDER.back, duration: 0.14, ease: "power2.out" })
-         .to(back, { rotation: 10, svgOrigin: SHOULDER.back, duration: 0.16, ease: SOFT })
-         .to(back, { rotation: -12, svgOrigin: SHOULDER.back, duration: 0.16, ease: SOFT })
+        t.to(back, { rotation: -24, svgOrigin: SHOULDER.back, duration: 0.14, ease: "power2.out" })
+         .to(back, { rotation: 14, svgOrigin: SHOULDER.back, duration: 0.16, ease: SOFT })
+         .to(back, { rotation: -18, svgOrigin: SHOULDER.back, duration: 0.16, ease: SOFT })
          .to(back, { rotation: 0, svgOrigin: SHOULDER.back, duration: 0.18, ease: OUT });
         if (extra) t.fromTo(extra, { opacity: 0.2 }, { opacity: 1, duration: 0.2, repeat: 1, yoyo: true }, 0);
       } else if (pose === "cheer") {
